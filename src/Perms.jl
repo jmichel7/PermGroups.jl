@@ -159,7 +159,7 @@ Base.eltype(::Perm{T}) where T=T
 # next 3 methods for AbstractPermutations tests to pass
 AbstractPermutations.degree(p::Perm)=last_moved(p)
 AbstractPermutations.inttype(p::Perm)=eltype(p)
-Perm{T}(v::AbstractVector{T};check) where T<:Integer=Perm(v;check)
+Perm{T}(v::AbstractVector{<:Integer};check=true) where T<:Integer=Perm(T.(v);check)
 
 """
 `perm(p::Perm)` returns the data field of a `Perm`.
@@ -376,8 +376,9 @@ function Base.:*(a::Perm, b::Perm)
   Perm_(r)
 end
 
-# this is a*=b without allocation
+# this is a*=b without allocation if a!==b
 function mul!(a::Perm, b::Perm)
+  if a.d===b.d b=copy(b) end
   a,b=promote_degree(a,b)
 @inbounds for (i,v) in pairs(a.d) a.d[i]=b.d[v] end
   a

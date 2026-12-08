@@ -698,13 +698,9 @@ can be an `Int, Int128, BìgInt` depending on the size of `G`.
 Base.length(G::Group)=length(words2(G))
 
 """
-`order(G::Group)` the number of elements of `G`.
-
-`order(T<:Integer,G::Group)` do the computation with the integer type `T`
-  (useful when a `BigInt` is needed to hold the result).
+`order(G::Group)` the number of elements of `G`. Same as `length(G)`
 """
 order(G::Group)=length(G)
-order(::Type{T},G::Group) where T<:Integer=length(T,G)
 
 @GapObj struct ConjugacyClass{T,TW}
   G::TW
@@ -817,6 +813,7 @@ istrivial(G::Group)=all(isone,gens(G))
 
 "`rand(W::Group)` a random element of `W`"
 function Base.rand(W::Group)
+  if isempty(gens(W)) return one(W) end
   if !haskey(W,:seed) W.seed=one(W) end
   W.seed *=W(rand(eachindex(gens(W)),rand(3:5))...)
   W.seed
@@ -1051,7 +1048,7 @@ Base.isless(a::Coset, b::Coset)=cmp(a,b)==-1
 
 Base.:(==)(a::Coset, b::Coset)=(Group(a)==Group(b)) && (a.phi/b.phi in Group(a))
 
-Base.hash(a::Coset, h::UInt)=hash(a.phi,h) # quotient groups will not work
+Base.hash(a::Coset,h::UInt)=hash(a.phi,h)#cosets have canonical representatives
 
 Base.copy(C::Coset)=Coset(Group(C),C.phi)
 

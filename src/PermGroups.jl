@@ -365,7 +365,7 @@ function search(W::PermGroup{T},prop;all=true,test=nothing,base=nothing)where T
   if isempty(S)
     g=one(Perm{T})
     if prop(g) return all ? [g] : g end
-    return nothing
+    return all ? Perm{T}[] : nothing
   end
   if isnothing(test) test=(g,l)->true end
   base=PermGroups.base(S)          # stabchain may have extended the base
@@ -751,7 +751,7 @@ struct ProdIterator{T}
   iterators::Vector{T}
 end
 
-Base.length(I::ProdIterator)=prod(length.(I.iterators);init=0)
+Base.length(I::ProdIterator)=prod(length.(I.iterators);init=1)
 Base.eltype(::ProdIterator{T}) where T=eltype(T)
 
 function Base.iterate(I::ProdIterator)
@@ -786,18 +786,26 @@ end
 end
 
 #------------------------- iteration for PermGroups -----------------------
-function Base.length(G::PermGroup)
-  get!(G,:length)do
-    T=Int;l=0
-    while true
+function stabchain_length(G::PermGroup)
+  T=Int
+  while true
     try
-      l=reduce(Base.checked_mul,map(x->T(length(x.δ)),get_stabchain(G));init=1)
-      break
-    catch
+      l=T(1)
+      for x in get_stabchain(G)
+        l=Base.checked_mul(l,T(length(x.δ)))
+      end
+      return l
+    catch e
+      if !(e isa OverflowError) rethrow() end
       T=widen(T)
     end
-    end
     l
+  end
+end
+
+function Base.length(G::PermGroup)
+  get!(G,:length)do
+    stabchain_length(G)
   end
 end
 
@@ -1031,7 +1039,9 @@ julia> Perm(m,n,dims=(1,2))
 function Perms.Perm{T}(m::AbstractMatrix,m1::AbstractMatrix;dims=1)where T<:Integer
   if     dims==1 Perm{T}(eachrow(m),eachrow(m1))
   elseif dims==2 Perm{T}(eachcol(m),eachcol(m1))
-  elseif dims==(1,2) Perm_onmats(m,m1)
+  elseif dims==(1,2)
+    p=Perm_onmats(m,m1)
+    isnothing(p) ? nothing : Perm{T}(p)
   end
 end
 
